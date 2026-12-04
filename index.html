@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shipment Summary</title>
+
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 900px;
+      margin: auto;
+      padding: 20px;
+      background: #f7f7f7;
+      color: #222;
+    }
+
+    .box {
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 15px;
+      margin: 15px 0;
+      overflow-x: auto;
+    }
+
+    pre {
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      margin: 0;
+      font-family: Consolas, monospace;
+    }
+
+    button {
+      padding: 11px 16px;
+      margin: 6px 6px 6px 0;
+      border: 0;
+      border-radius: 6px;
+      cursor: pointer;
+      background: #333;
+      color: white;
+    }
+
+    button:disabled {
+      background: #aaa;
+      cursor: not-allowed;
+    }
+
+    .error {
+      color: #b00020;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>Shipment Summary</h1>
+
+  <p id="status">Loading Python...</p>
+
+  <h2>Python code</h2>
+  <div class="box">
+    <pre id="pythonCode">Loading...</pre>
+  </div>
+
+  <h2>Order data</h2>
+  <div class="box">
+    <pre id="csvData">Loading...</pre>
+  </div>
+
+  <button id="runButton" disabled>Run the summary</button>
+
+  <button id="downloadButton" disabled>
+    Download summary.txt
+  </button>
+
+  <h2>Output</h2>
+  <div class="box">
+    <pre id="output"></pre>
+  </div>
+
+  <h2>Expected output</h2>
+  <div class="box">
+    <pre>Shipped revenue by warehouse:
+Chennai: Rs 1800
+Madurai: Rs 0
+Pune: Rs 4085
+Orders cancelled: 1
+Warehouse with most pending orders: Chennai (2)
+Total shipped revenue: Rs 5885</pre>
+  </div>
+
+  <script>
+    let pyodide = null;
+    let pythonCode = "";
+    let csvData = "";
+
+    async function loadProject() {
+      const status = document.getElementById("status");
+
+      try {
+        const [pythonResponse, csvResponse] = await Promise.all([
+          fetch("shipment_summary.py"),
+          fetch("orders.csv")
+        ]);
+
+        if (!pythonResponse.ok || !csvResponse.ok) {
+          throw new Error(
+            "A required file could not be found. Make sure all five files are in the same folder."
+          );
+        }
+
+        pythonCode = await pythonResponse.text();
+        csvData = await csvResponse.text();
+
+        document.getElementById("pythonCode").textContent = pythonCode;
+        document.getElementById("csvData").textContent = csvData;
+
+        try {
+          pyodide = await loadPyodide();
+        } catch (error) {
+          throw new Error(
+            "Python could not be loaded. Check your internet connection and try again."
+          );
+        }
+
+        status.textContent = "Ready.";
+        document.getElementById("runButton").disabled = false;
+
+      } catch (error) {
+        status.textContent = error.message;
+        status.className = "error";
+      }
+    }
+
+    document.getElementById("runButton").addEventListener(
+      "click",
+      async function () {
+
+        const output = document.getElementById("output");
+        const downloadButton =
+          document.getElementById("downloadButton");
+
+        const runButton =
+          document.getElementById("runButton");
+
+        runButton.disabled = true;
+        downloadButton.disabled = true;
+
+        output.textContent = "Running...";
+
+        try {
+          pyodide.FS.writeFile("orders.csv", csvData);
+
+          const result = await pyodide.runPythonAsync(`
+import io
+import contextlib
+
+captured = io.StringIO()
+
+with contextlib.redirect_stdout(captured):
+    exec(
+        compile(
+            ${JSON.stringify(pythonCode)},
+            "shipment_summary.py",
+            "exec"
+        ),
+        {"__name__": "__main__"}
+    )
+
+captured.getvalue()
+          `);
+
+          output.textContent = result;
+
+          downloadButton.disabled = false;
+
+        } catch (error) {
+          output.textContent = "Python failed: " + error;
+
+        } finally {
+          runButton.disabled = false;
+        }
+      }
+    );
+
+    document.getElementById("downloadButton").addEventListener(
+      "click",
+      function () {
+
+        try {
+          const data = pyodide.FS.readFile(
+            "summary.txt",
+            { encoding: "utf8" }
+          );
+
+          const blob = new Blob(
+            [data],
+            { type: "text/plain;charset=utf-8" }
+          );
+
+          const url = URL.createObjectURL(blob);
+
+          const link = document.createElement("a");
+
+          link.href = url;
+          link.download = "summary.txt";
+
+          link.click();
+
+          URL.revokeObjectURL(url);
+
+        } catch (error) {
+          document.getElementById("output").textContent =
+            "Could not download summary.txt: " + error;
+        }
+      }
+    );
+
+    loadProject();
+  </script>
+
+</body>
+</html>
