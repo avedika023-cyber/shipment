@@ -9,7 +9,7 @@ def read_orders(filename):
         reader = csv.DictReader(file)
 
         for row in reader:
-            if row.get("order_id"):
+            if row and row.get("order_id"):
                 orders.append(row)
 
     return orders
@@ -24,12 +24,15 @@ def calculate_shipped_revenue(orders):
     }
 
     for order in orders:
-        if order["status"].strip() == "Shipped":
-            warehouse = order["warehouse"].strip()
-            quantity = int(order["quantity"])
-            unit_price = int(order["unit_price"])
+        status = order.get("status", "").strip()
 
-            revenue[warehouse] += quantity * unit_price
+        if status == "Shipped":
+            warehouse = order.get("warehouse", "").strip()
+            quantity = int(order.get("quantity", 0))
+            unit_price = int(order.get("unit_price", 0))
+
+            if warehouse in revenue:
+                revenue[warehouse] += quantity * unit_price
 
     return revenue
 
@@ -43,9 +46,13 @@ def count_pending_orders(orders):
     }
 
     for order in orders:
-        if order["status"].strip() == "Pending":
-            warehouse = order["warehouse"].strip()
-            pending[warehouse] += 1
+        status = order.get("status", "").strip()
+
+        if status == "Pending":
+            warehouse = order.get("warehouse", "").strip()
+
+            if warehouse in pending:
+                pending[warehouse] += 1
 
     return pending
 
@@ -55,7 +62,9 @@ def count_cancelled_orders(orders):
     count = 0
 
     for order in orders:
-        if order["status"].strip() == "Cancelled":
+        status = order.get("status", "").strip()
+
+        if status == "Cancelled":
             count += 1
 
     return count
