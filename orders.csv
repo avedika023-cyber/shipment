@@ -1,10 +1,10 @@
-"order_id,warehouse,item,quantity,unit_price,status"
-"1001,Chennai,Steel bolts,100,12,Shipped"
-"1002,Pune,Cable ties,500,2,Shipped"
-"1003,Chennai,Safety gloves,40,85,Pending"
-"1004,Madurai,Steel bolts,60,12,Cancelled"
-"1005,Pune,Safety gloves,25,85,Shipped"
-"1006,Chennai,Cable ties,300,2,Shipped"
-"1007,Madurai,Safety gloves,10,85,Pending"
-"1008,Pune,Steel bolts,80,12,Shipped"
-"1009,Chennai,Cable ties,200,2,Pending"
+order_id,warehouse,item,quantity,unit_price,status
+1001,Chennai,Steel bolts,100,12,Shipped
+1002,Pune,Cable ties,500,2,Shipped
+1003,Chennai,Safety gloves,40,85,Pending
+1004,Madurai,Steel bolts,60,12,Cancelled
+1005,Pune,Safety gloves,25,85,Shipped
+1006,Chennai,Cable ties,300,2,Shipped
+1007,Madurai,Safety gloves,10,85,Pending
+1008,Pune,Steel bolts,80,12,Shipped
+1009,Chennai,Cable ties,200,2,Pending
