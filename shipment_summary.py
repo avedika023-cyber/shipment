@@ -5,12 +5,22 @@ import csv
 def read_orders(filename):
     orders = []
 
-    with open(filename, "r", newline="") as file:
-        reader = csv.DictReader(file)
+    with open(filename, "r", newline="", encoding="utf-8-sig") as file:
+        reader = csv.reader(file)
+
+        # Skip the header row.
+        next(reader, None)
 
         for row in reader:
-            if row and row.get("order_id"):
-                orders.append(row)
+            if len(row) >= 6:
+                orders.append({
+                    "order_id": row[0].strip(),
+                    "warehouse": row[1].strip(),
+                    "item": row[2].strip(),
+                    "quantity": row[3].strip(),
+                    "unit_price": row[4].strip(),
+                    "status": row[5].strip()
+                })
 
     return orders
 
@@ -24,15 +34,12 @@ def calculate_shipped_revenue(orders):
     }
 
     for order in orders:
-        status = order.get("status", "").strip()
+        if order["status"] == "Shipped":
+            warehouse = order["warehouse"]
+            quantity = int(order["quantity"])
+            unit_price = int(order["unit_price"])
 
-        if status == "Shipped":
-            warehouse = order.get("warehouse", "").strip()
-            quantity = int(order.get("quantity", 0))
-            unit_price = int(order.get("unit_price", 0))
-
-            if warehouse in revenue:
-                revenue[warehouse] += quantity * unit_price
+            revenue[warehouse] += quantity * unit_price
 
     return revenue
 
@@ -46,25 +53,19 @@ def count_pending_orders(orders):
     }
 
     for order in orders:
-        status = order.get("status", "").strip()
-
-        if status == "Pending":
-            warehouse = order.get("warehouse", "").strip()
-
-            if warehouse in pending:
-                pending[warehouse] += 1
+        if order["status"] == "Pending":
+            warehouse = order["warehouse"]
+            pending[warehouse] += 1
 
     return pending
 
 
-# Count the cancelled orders.
+# Count cancelled orders.
 def count_cancelled_orders(orders):
     count = 0
 
     for order in orders:
-        status = order.get("status", "").strip()
-
-        if status == "Cancelled":
+        if order["status"] == "Cancelled":
             count += 1
 
     return count
@@ -76,7 +77,7 @@ def find_most_pending_warehouse(pending):
     return warehouse, pending[warehouse]
 
 
-# Create the final summary.
+# Create the summary.
 def create_summary(orders):
     revenue = calculate_shipped_revenue(orders)
     pending = count_pending_orders(orders)
@@ -87,10 +88,8 @@ def create_summary(orders):
     lines = ["Shipped revenue by warehouse:"]
 
     # Show warehouses in alphabetical order.
-    for warehouse_name in sorted(revenue):
-        lines.append(
-            f"{warehouse_name}: Rs {revenue[warehouse_name]}"
-        )
+    for warehouse in sorted(revenue):
+        lines.append(f"{warehouse}: Rs {revenue[warehouse]}")
 
     lines.append(f"Orders cancelled: {cancelled}")
 
@@ -106,10 +105,10 @@ def create_summary(orders):
     return lines
 
 
-# Read the orders from orders.csv.
+# Read orders.csv.
 orders = read_orders("orders.csv")
 
-# Create the final summary.
+# Create the summary.
 summary_lines = create_summary(orders)
 
 # Print the summary.
@@ -117,6 +116,6 @@ for line in summary_lines:
     print(line)
 
 # Save the summary to summary.txt.
-with open("summary.txt", "w") as file:
+with open("summary.txt", "w", encoding="utf-8") as file:
     for line in summary_lines:
         file.write(line + "\n")
