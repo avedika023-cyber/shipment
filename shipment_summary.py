@@ -47,7 +47,7 @@ def count_pending_orders(orders):
     return pending
 
 
-# Count the cancelled orders.
+# Count all cancelled orders.
 def count_cancelled_orders(orders):
     count = 0
 
@@ -60,32 +60,33 @@ def count_cancelled_orders(orders):
 
 # Find the warehouse with the most pending orders.
 def find_most_pending_warehouse(pending):
+    if not pending:
+        return "", 0
+
     warehouse = max(pending, key=pending.get)
     return warehouse, pending[warehouse]
 
 
-# Create the final summary lines.
+# Create the summary lines.
 def create_summary(orders):
     revenue = calculate_shipped_revenue(orders)
     pending = count_pending_orders(orders)
     cancelled = count_cancelled_orders(orders)
 
-    warehouse, pending_count = find_most_pending_warehouse(pending)
+    most_pending_warehouse, most_pending_count = find_most_pending_warehouse(pending)
 
     lines = ["Shipped revenue by warehouse:"]
 
-    # Show all warehouses in alphabetical order.
-    for warehouse_name in sorted(["Chennai", "Madurai", "Pune"]):
-        lines.append(f"{warehouse_name}: Rs {revenue.get(warehouse_name, 0)}")
+    for warehouse in sorted(revenue):
+        lines.append(f"{warehouse}: Rs {revenue[warehouse]}")
 
     lines.append(f"Orders cancelled: {cancelled}")
-
     lines.append(
-        f"Warehouse with most pending orders: {warehouse} ({pending_count})"
+        f"Warehouse with most pending orders: "
+        f"{most_pending_warehouse} ({most_pending_count})"
     )
 
     total_revenue = sum(revenue.values())
-
     lines.append(f"Total shipped revenue: Rs {total_revenue}")
 
     return lines
@@ -97,11 +98,11 @@ orders = read_orders("orders.csv")
 # Create the final summary.
 summary_lines = create_summary(orders)
 
-# Print the summary.
+# Print the summary to the screen.
 for line in summary_lines:
     print(line)
 
-# Save the summary to summary.txt.
+# Save the same summary to summary.txt.
 with open("summary.txt", "w") as file:
     for line in summary_lines:
         file.write(line + "\n")
